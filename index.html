@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+  /* HP: tampil seperti laptop (lebar 1280px) dan bisa di-zoom, sama seperti Aplikasi Dapur. */
+  (function () {
+    var w = Math.min(screen.width || 9999, screen.height || 9999);
+    if (w < 760) document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=1280, user-scalable=yes, viewport-fit=cover');
+  })();
+</script>
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#e3f5ec">
+<title>TakarRAB</title>
+<meta name="description" content="TakarRAB: susun RAB menu SPPG dari takaran per porsi, harga per pcs, dan pagu penerima manfaat.">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TakarRAB">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<aside class="sisi" aria-label="Menu">
+  <div class="merek">
+    <img src="icon-192.png" alt="" class="logo-app">
+    <div><strong>TakarRAB</strong><small>by anton_tubagus</small></div>
+    <button class="ikon-btn menu-btn" id="btnMenu" type="button" aria-label="Buka menu"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+  </div>
+  <nav id="navBagian">
+    <button type="button" data-go="bagRingkas" data-ic="sum"><span>Ringkasan</span></button>
+    <button type="button" data-go="step1" data-ic="user"><span>Identitas &amp; PM</span></button>
+    <button type="button" data-go="step2" data-ic="list"><span>Menu &amp; bahan</span></button>
+    <button type="button" data-go="bagCek" data-ic="sum"><span>Cek porsi &amp; rekap</span></button>
+    <button type="button" data-go="step3" data-ic="tag"><span>Daftar harga</span></button>
+    <button type="button" data-go="step4" data-ic="pen"><span>Kop &amp; tanda tangan</span></button>
+  </nav>
+  <nav class="nav-alat">
+    <button type="button" id="btnImportXls" data-ic="up"><span>Impor Excel RAB</span></button>
+    <button type="button" id="btnNew" data-ic="file"><span>RAB baru</span></button>
+  </nav>
+  <div class="bilah">
+    <div class="bilah-judul">EKSPOR</div>
+    <button class="tbl ungu" id="btnPdfDay" type="button" data-ic="file"><span>PDF hari ini</span></button>
+    <button class="tbl utama" id="btnPdfWeek" type="button" data-ic="file"><span>PDF satu minggu</span></button>
+    <button class="tbl utama" id="btnXls" type="button" data-ic="xls"><span>Unduh Excel</span></button>
+    <span class="simpan" id="saveState" aria-live="polite">Tersimpan di perangkat ini</span>
+  </div>
+</aside>
+
+<main>
+  <div class="judul-hal" id="bagRingkas">
+    <div><h1>Rencana Anggaran Biaya · <span id="hariJudul"></span></h1><p class="redup" id="periodeTxt"></p></div>
+  </div>
+  <section class="kartu" id="ringkas" aria-label="Ringkasan anggaran"></section>
+
+  <section class="kartu tanpa-pad" id="step1">
+    <div class="sheet-bar"><strong>Identitas &amp; penerima manfaat</strong><span class="redup">PM mingguan dipakai semua hari, kecuali hari yang diberi PM sendiri</span></div>
+    <table class="info-tbl"><tbody>
+      <tr><th>Periode RAB</th><td><input type="text" id="fPeriode" class="caps" placeholder="Contoh: 30 NOVEMBER - 4 DESEMBER 2026"></td><th>Kota tanda tangan</th><td><input type="text" id="fKota" placeholder="Contoh: Indramayu"></td></tr>
+      <tr><th>Anggaran porsi besar</th><td class="angka-sel"><input class="num" inputmode="numeric" id="fTarifB"></td><th>Anggaran porsi kecil</th><td class="angka-sel"><input class="num" inputmode="numeric" id="fTarifK"></td></tr>
+      <tr><th>Pagu harian</th><td colspan="3" id="pagu1"></td></tr>
+    </tbody></table>
+    <div id="pmWeek"></div>
+  </section>
+
+  <section class="kartu tanpa-pad" id="step2">
+    <div class="sheet-bar"><strong>Menu &amp; bahan</strong><span class="redup">Ubah PM → qty bahan "Ikut PM" berubah sendiri · ketik qty → gram per porsi menyesuaikan</span></div>
+    <div class="hari-tabs" id="dayTabs" role="tablist"></div>
+    <div id="dayBody"></div>
+  </section>
+
+  <div class="dua-kolom" id="bagCek">
+    <section class="kartu tanpa-pad"><div class="sheet-bar"><strong>Cek standar porsi Juknis</strong><span class="redup">±10%</span></div><div class="isi" id="cekStd"></div></section>
+    <section class="kartu tanpa-pad"><div class="sheet-bar"><strong>Rekap minggu ini</strong></div><div class="isi" id="rekap"></div></section>
+  </div>
+
+  <section class="kartu tanpa-pad" id="step3">
+    <div class="sheet-bar"><strong>Daftar harga</strong><span class="redup">Terisi otomatis saat nama bahan dipilih</span></div>
+    <div class="toolbar-pintar">
+      <label class="tb-cari"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="hargaCari" placeholder="Cari bahan…" aria-label="Cari bahan di daftar harga"></label>
+      <button class="tbl kecil" id="btnHargaAdd" type="button" data-ic="plus"><span>Tambah bahan</span></button>
+      <span class="redup" id="hargaCount"></span>
+    </div>
+    <div class="tbl-wrap tinggi"><table class="lembar harga-tbl" id="hargaTbl"></table></div>
+  </section>
+
+  <section class="kartu tanpa-pad" id="step4">
+    <div class="sheet-bar"><strong>Kop &amp; tanda tangan</strong></div>
+    <table class="info-tbl"><tbody>
+      <tr><th>Kop baris 1</th><td><input type="text" id="fKop1"></td></tr>
+      <tr><th>Kop baris 2</th><td><input type="text" id="fKop2"></td></tr>
+      <tr><th>Kop baris 3</th><td><input type="text" id="fKop3"></td></tr>
+    </tbody></table>
+    <table class="lembar ttd-tbl" id="ttdTbl"></table>
+    <div class="isi">
+      <strong class="sub-judul">Cadangan data</strong>
+      <p class="redup">Data tersimpan di browser perangkat ini. Unduh cadangan berkala agar tidak hilang saat ganti HP.</p>
+      <div class="baris">
+        <button class="tbl" id="btnBackup" type="button" data-ic="box"><span>Unduh cadangan</span></button>
+        <label class="tbl">Pulihkan dari cadangan<input type="file" id="fRestore" accept="application/json,.json" hidden></label>
+      </div>
+    </div>
+  </section>
+
+  <footer class="kredit">TakarRAB v1.0 · © 2026 anton_tubagus · Alat bantu hitung; harga, takaran, dan keputusan belanja tetap tanggung jawab penyusun RAB.</footer>
+</main>
+
+<dialog class="dlg" id="dlgImport" aria-labelledby="impT">
+  <h2 id="impT">Impor RAB dari Excel</h2>
+  <p class="redup">Pilih file RAB (.xlsx) dengan susunan seperti biasa: tiap hari satu sheet berisi kolom <b>Bahan Baku, Kuantitas, Satuan, Harga Satuan</b>, dan sheet <b>Daftar Harga</b> bila ada.</p>
+  <input type="file" id="fXls" accept=".xlsx">
+  <div id="impPrev" class="imp-prev"></div>
+  <div class="dlg-aksi">
+    <button class="tbl" id="impCancel" type="button">Batal</button>
+    <button class="tbl utama" id="impApply" type="button" disabled>Masukkan</button>
+  </div>
+</dialog>
+
+<dialog class="dlg" id="dlgAsk">
+  <p id="askText"></p>
+  <div class="dlg-aksi">
+    <button class="tbl" id="askNo" type="button">Batal</button>
+    <button class="tbl utama" id="askYes" type="button">Ya</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data-rab.js"></script>
+<script src="vendor/exceljs.min.js" defer></script>
+<script src="vendor/jspdf.umd.min.js" defer></script>
+<script src="app.js"></script>
+</body>
+</html>
